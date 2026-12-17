@@ -15,6 +15,15 @@ Use this order when information conflicts:
 5. **`products/<product-id>/affiliate.html`** — partner-facing sales summary. It must not invent guarantees beyond the Sales LP or Canonical Repository.
 6. Completion/support/operator pages — transactional or operational pages only. They must not become a second sales source of truth.
 
+## Review disclosures before linking
+
+`sales-catalog` is the entry point for product overviews, sales pages and inquiries. Maintain seller information and product-specific disclosures in [`rts01-offer/legal/`](https://github.com/nobutakayamauchi/rts01-offer/tree/main/legal). Coverage is incomplete. The seller index alone does not confirm that an offer has a matching disclosure.
+
+1. Start with the product ID, status, `overview_url` and `sales_url` in [the catalog](data/products.json). Check the sales channel too. A product name or matching price alone cannot identify the applicable terms.
+2. Compare the offer with the seller index and the product page for that channel. Check price, fees, payment timing, delivery, cancellation and refunds. If a page is missing or terms are unverified, record the gap in the review and hold the link change.
+3. Follow the [approval rules](AGENTS.md). Verify the approved disclosure at its public URL before publishing links from the catalog. Check the payment provider's disclosure URL separately, where applicable.
+4. Test both directions from the overview and sales page, counting a shared page once. Verify the return link and inquiry form select the same product. Record the URLs checked, result and any gaps in the pull request.
+
 ## Standard LP bundle
 
 Each sellable product should use this bundle where applicable:
