@@ -48,12 +48,12 @@
     .sch-launcher button:hover{transform:translateY(-1px)}
     .sch-backdrop{position:fixed;inset:0;z-index:9998;background:rgba(4,10,22,.64);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:18px}
     .sch-backdrop.is-open{display:flex}
-    .sch-modal{width:min(680px,100%);max-height:min(820px,92svh);overflow:auto;border-radius:24px;background:#fff;color:#101828;box-shadow:0 28px 100px rgba(0,0,0,.34);border:1px solid #dfe5ee}
-    .sch-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:24px 24px 16px;border-bottom:1px solid #e7ecf3}
+    .sch-modal{display:flex;flex-direction:column;width:min(680px,100%);max-height:min(820px,92svh);overflow:hidden;border-radius:24px;background:#fff;color:#101828;box-shadow:0 28px 100px rgba(0,0,0,.34);border:1px solid #dfe5ee}
+    .sch-head{display:flex;flex-shrink:0;align-items:flex-start;justify-content:space-between;gap:20px;padding:24px 24px 16px;border-bottom:1px solid #e7ecf3}
     .sch-kicker{color:#245dff;font:900 10px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em}
     .sch-head h2{margin:7px 0 0;font:950 clamp(26px,5vw,38px)/1.05 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI",sans-serif;letter-spacing:-.045em}
-    .sch-close{appearance:none;border:0;background:#eef2f7;border-radius:999px;width:38px;height:38px;cursor:pointer;font-size:22px}
-    .sch-body{padding:20px 24px 26px}
+    .sch-close{appearance:none;border:0;background:#eef2f7;border-radius:999px;flex:none;box-sizing:border-box;width:44px;height:44px;cursor:pointer;font-size:22px}
+    .sch-body{min-height:0;overflow:auto;padding:20px 24px 26px}
     .sch-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
     .sch-choice{appearance:none;border:1px solid #dfe5ee;border-radius:16px;background:#fff;padding:14px;text-align:left;cursor:pointer;font-weight:900;color:#101828}
     .sch-choice b{display:block;color:#245dff;font:900 9px/1.15 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;margin-bottom:5px}
