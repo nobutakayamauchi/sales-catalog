@@ -25,14 +25,14 @@ async function checkCatalog() {
   }
 }
 
-function contactContext(slug, clipboardMode) {
+function contactContext(slug, clipboardMode, inquiryRef) {
   const nodes = new Map();
   function node(key) {
     if (nodes.has(key)) return nodes.get(key);
     const n = {
       value: '', hidden: false, textContent: '', options: [], handlers: {},
       classList: { add() {}, remove() {}, toggle() {}, contains() { return true; } },
-      setAttribute() {}, focus() {},
+      setAttribute() {}, focus() {}, before() {},
       addEventListener(event, fn) { this.handlers[event] = fn; },
       querySelector: sel => node(sel), querySelectorAll: () => []
     };
@@ -54,7 +54,7 @@ function contactContext(slug, clipboardMode) {
     } } },
     document: {
       head: { appendChild() {} }, body: { appendChild() { appended++; } },
-      documentElement: { style: {} }, createElement: tag => node(`${tag}-${appended}`),
+      documentElement: { style: {}, dataset: { inquiryRef } }, createElement: tag => node(`${tag}-${appended}`),
       addEventListener() {}
     }
   };
@@ -74,6 +74,23 @@ async function checkContact() {
     assert.equal(node('#sch-product').value, name);
     vm.runInContext(read('assets/js/contact-hub.js'), context);
     assert.equal(count(), 2, 'reloading must not duplicate the launcher/modal');
+  }
+  for (const [key, product, included] of [
+    ['info', 'AXIS', true], ['need', 'AXIS', true], ['support', 'AXIS', false],
+    ['other', 'AXIS', false], ['info', 'BridgePatch', false]
+  ]) {
+    const ref = 'axis-m1.00000000-0000-4000-8000-000000000003';
+    const { context, node } = contactContext('axis', 'denied', ref);
+    context.window.SalesContactHub.open(key);
+    node('#sch-product').value = product;
+    node('#sch-email').value = 'test@example.invalid';
+    node('#sch-message').value = 'Test';
+    await node('.sch-form').handlers.submit({ preventDefault() {} });
+    const target = new URL(context.location.href);
+    for (const text of [target.searchParams.get('body'), node('#sch-fallback').value]) {
+      assert.equal(text.includes('Reference: ' + ref), included);
+    }
+    assert.ok(!target.searchParams.get('subject').includes(ref));
   }
   for (const mode of ['success', 'denied', 'unavailable']) {
     const { context, node } = contactContext('ai-cm-render', mode);
@@ -103,5 +120,6 @@ async function checkContact() {
 (async () => {
   await checkCatalog();
   await checkContact();
+  require('./test_motion_contract.cjs');
   console.log('UI contracts passed: readiness labels, six product selections, clipboard success/denial/unavailable, email encoding, manual fallback, duplicate initialization.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

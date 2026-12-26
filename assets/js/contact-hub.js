@@ -131,6 +131,13 @@
   document.body.appendChild(backdrop);
 
   const form = backdrop.querySelector('.sch-form');
+  const inquiryRef = document.documentElement.dataset?.inquiryRef;
+  if (inquiryRef) {
+    const note = document.createElement('p');
+    note.className = 'sch-note';
+    note.textContent = `${productFromPath()}のご相談・ご要望に限り、ページ改善のため閲覧記録と照合する番号（Reference）が本文に入ります。送信前に削除できます。`;
+    form.querySelector('.sch-submit').before(note);
+  }
   const product = backdrop.querySelector('#sch-product');
   const email = backdrop.querySelector('#sch-email');
   const name = backdrop.querySelector('#sch-name');
@@ -232,9 +239,12 @@
     const c = categories[current];
     const productTag = product.value.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase() || 'OTHER';
     const subject = `[SALES-CATALOG][${c.tag}][${productTag}] ${c.label}`;
+    const matchView = inquiryRef && product.value === productFromPath() &&
+      (current === 'info' || current === 'need');
     const body = [
       `Category: ${c.tag}`,
       `Product: ${product.value}`,
+      matchView ? `Reference: ${inquiryRef}` : null,
       `Reply-To: ${email.value.trim()}`,
       `Name: ${name.value.trim() || '-'}`,
       current === 'support' ? `Order hint: ${order.value.trim() || '-'}` : null,
