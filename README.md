@@ -23,6 +23,8 @@ See [`LP_MANAGEMENT.md`](LP_MANAGEMENT.md) for source hierarchy, cross-file sync
 
 `data/products.json` is the catalog metadata registry. Each `products/<product-id>/` directory owns the public LP bundle for that product.
 
+[販売先別の画像・原稿と比較計画を作る](scripts/listing/README.md) · AXIS を例にしたオフラインの下書き作成手順です。
+
 ## Current catalog
 
 - AXIS — ¥10,000 / success fee 50%. One agreed business problem, an implementation specification, and an implementation estimate. Implementation itself is a separate engagement.
