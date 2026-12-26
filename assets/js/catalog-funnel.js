@@ -25,8 +25,9 @@
     return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
   }
 
-  function getOrCreate(storage, key) {
+  function getOrCreate(area, key) {
     try {
+      const storage = globalThis[area];
       let value = storage.getItem(key);
       if (!value) {
         value = randomId();
@@ -38,17 +39,53 @@
     }
   }
 
-  const deviceId = getOrCreate(localStorage, DEVICE_KEY);
-  const sessionId = getOrCreate(sessionStorage, SESSION_KEY);
+  const deviceId = getOrCreate('localStorage', DEVICE_KEY);
+  const sessionId = getOrCreate('sessionStorage', SESSION_KEY);
   const params = new URLSearchParams(location.search);
+  const trial = script.dataset.motionTrial;
+  if (trial && document.documentElement.dataset.inquiryRef) return;
+  const sentKey = name => `${PAGE_SENT_PREFIX}${sessionId}:${location.pathname}:${name}`;
+
+  // Use the same random browser ID and per-session view marker as the existing funnel.
+  // The receiver retains event_id but discards arbitrary fields. Leave UTM values intact.
+  function enroll() {
+    if (!trial || !/^[a-z][a-z0-9-]{0,31}$/.test(trial) ||
+        typeof globalThis.crypto?.randomUUID !== 'function') return;
+    try {
+      if (localStorage.getItem(DEVICE_KEY) !== deviceId ||
+          sessionStorage.getItem(SESSION_KEY) !== sessionId) return;
+      let hash = 2166136261;
+      for (const c of trial + ':' + deviceId) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
+      const arm = hash < 0 ? 'a' : 'b';
+      const prefix = `${trial}.${arm}.`;
+      const key = sentKey('lp_view');
+      const previous = sessionStorage.getItem(key);
+      let token;
+      if (previous) {
+        // Do not enroll an already-counted visit from a different version or device.
+        const [id, owner] = previous.split('|');
+        if (owner !== deviceId || !id.startsWith(prefix)) return;
+        token = id.slice(prefix.length);
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(token)) return;
+      } else {
+        token = randomId();
+        sessionStorage.setItem(key, prefix + token + '|' + deviceId);
+      }
+      document.documentElement.dataset.salesMotion = arm === 'b' ? 'on' : 'off';
+      document.documentElement.dataset.inquiryRef = trial + '.' + token;
+      return { prefix, viewId: previous ? null : prefix + token };
+    } catch (_) { /* Storage unavailable: keep the ordinary funnel and static page. */ }
+  }
+
+  const cohort = enroll();
 
   function sourceHost() {
     try { return document.referrer ? new URL(document.referrer).hostname : ''; } catch (_) { return ''; }
   }
 
-  function payload(eventName) {
+  function payload(eventName, id) {
     return {
-      event_id: randomId(),
+      event_id: id || randomId(),
       event: eventName,
       product,
       device_id: deviceId,
@@ -65,8 +102,12 @@
     };
   }
 
-  function send(eventName) {
-    const body = JSON.stringify(payload(eventName));
+  function send(eventName, id) {
+    // Preserve existing HTML hooks. These are the receiver's consultation event names.
+    if (trial && eventName === 'contact_click') eventName = 'consult_click';
+    if (trial && eventName === 'contact_click_view') eventName = 'consult_cta_view';
+    if (cohort && eventName === 'consult_click') id = cohort.prefix + randomId();
+    const body = JSON.stringify(payload(eventName, id));
     try {
       if (navigator.sendBeacon) {
         const blob = new Blob([body], { type: 'text/plain;charset=UTF-8' });
@@ -82,7 +123,7 @@
   }
 
   function sendOnce(eventName) {
-    const key = `${PAGE_SENT_PREFIX}${sessionId}:${location.pathname}:${eventName}`;
+    const key = sentKey(eventName);
     try {
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, '1');
@@ -90,7 +131,8 @@
     send(eventName);
   }
 
-  sendOnce('lp_view');
+  if (!cohort) sendOnce('lp_view');
+  else if (cohort.viewId) send('lp_view', cohort.viewId);
 
   const marks = [25, 50, 75, 90];
   let ticking = false;
@@ -114,7 +156,7 @@
     if (eventName) send(eventName);
   }, { capture: true });
 
-  if ('IntersectionObserver' in globalThis) {
+  if (typeof IntersectionObserver === 'function') {
     const seen = new Set();
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {

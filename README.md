@@ -69,3 +69,7 @@ If catalog copy conflicts with a Canonical Repository or published source-of-tru
 - AXIS / BridgePatch: `nobutakayamauchi/limit-development`
 - WebAI Bridge: `nobutakayamauchi/WebAI-Bridge`
 - SDN: `nobutakayamauchi/Sales-Distribution-Network` (V1 development status and evidence)
+
+## AXIS motion trial
+
+[Reuse the optional effects and check the AXIS trial](MOTION.md). The primary measure is a received product inquiry matched to a page view. CTA clicks are a separate diagnostic.
