@@ -107,22 +107,30 @@
   }, { passive: true });
   checkScroll();
 
+  // HTML hooks are not collector event names. Resolve both before deduplication.
+  const linkEvents = new Map([
+    ['contact_click', { click: 'consult_click', view: 'consult_cta_view' }],
+    ['next_product_click', { click: 'next_product_click', view: 'next_product_click_view' }],
+  ]);
+  function eventsFor(link) {
+    return linkEvents.get((link.dataset.funnelEvent || '').trim());
+  }
+
   document.addEventListener('click', event => {
     const link = event.target.closest && event.target.closest('a[data-funnel-event]');
-    if (!link) return;
-    const eventName = (link.dataset.funnelEvent || '').trim();
-    if (eventName) send(eventName);
+    const events = link && eventsFor(link);
+    if (events) send(events.click);
   }, { capture: true });
 
-  if ('IntersectionObserver' in globalThis) {
+  if (typeof IntersectionObserver === 'function') {
     const seen = new Set();
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        const eventName = (entry.target.dataset.funnelEvent || '').trim();
-        if (!eventName || seen.has(eventName)) continue;
-        seen.add(eventName);
-        sendOnce(`${eventName}_view`);
+        const events = eventsFor(entry.target);
+        if (!events || seen.has(events.view)) continue;
+        seen.add(events.view);
+        sendOnce(events.view);
         observer.unobserve(entry.target);
       }
     }, { threshold: 0.6 });
